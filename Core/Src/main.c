@@ -130,6 +130,7 @@ int main(void)
   MX_TIM8_Init();
   /* USER CODE BEGIN 2 */
 
+
   // Start ADC in DMA mode for Hall sensors
   HAL_ADC_Start_DMA(&hadc3,u16_hall_values, 12); // start the adc in dma mode
 
@@ -141,29 +142,35 @@ int main(void)
   HAL_ADC_Start_DMA(&hadc2,u16_temp_values, 4); // start the adc in dma mode
 
 
-  HAL_TIM_Base_Start_IT(&htim8);
+  HAL_TIM_Base_Start_IT(&htim2);
+
+  // Start ADC in DMA mode for Temp Sensors
+  HAL_ADC_Start_DMA(&hadc1,u16_current_values, 3); // start the adc in dma mode
 
 
   // Start all PWMs
 
 
-	 if (HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1) != HAL_OK)
+	 if (HAL_TIM_PWM_Start(&htim8, TIM_CHANNEL_1) != HAL_OK)
 	 {
 		//PWM Generation Error
 	   Error_Handler();
 	 }
 	  //Start channel 2
-	 if (HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3) != HAL_OK)
+	 if (HAL_TIM_PWM_Start(&htim8, TIM_CHANNEL_2) != HAL_OK)
 	 {
 		//PWM Generation Error
 	   Error_Handler();
 	 }
 	  //Start channel 3
-	 if (HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_4) != HAL_OK)
+	 if (HAL_TIM_PWM_Start(&htim8, TIM_CHANNEL_3) != HAL_OK)
 	 {
 		//PWM generation Error
 	   Error_Handler();
 	 }
+
+	 //HAL_TIM_OC_Start_IT(&htim8, TIM_CHANNEL_5);
+
 
   /* USER CODE END 2 */
 
@@ -262,8 +269,8 @@ static void MX_ADC1_Init(void)
   hadc1.Init.ScanConvMode = ADC_SCAN_ENABLE;
   hadc1.Init.ContinuousConvMode = DISABLE;
   hadc1.Init.DiscontinuousConvMode = DISABLE;
-  hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_NONE;
-  hadc1.Init.ExternalTrigConv = ADC_SOFTWARE_START;
+  hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
+  hadc1.Init.ExternalTrigConv = ADC_EXTERNALTRIGCONV_T8_TRGO2;
   hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;
   hadc1.Init.NbrOfConversion = 3;
   hadc1.Init.DMAContinuousRequests = ENABLE;
@@ -274,7 +281,7 @@ static void MX_ADC1_Init(void)
   }
   /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
   */
-  sConfig.Channel = ADC_CHANNEL_1;
+  sConfig.Channel = ADC_CHANNEL_0;
   sConfig.Rank = ADC_REGULAR_RANK_1;
   sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
@@ -283,7 +290,7 @@ static void MX_ADC1_Init(void)
   }
   /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
   */
-  sConfig.Channel = ADC_CHANNEL_0;
+  sConfig.Channel = ADC_CHANNEL_1;
   sConfig.Rank = ADC_REGULAR_RANK_2;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
@@ -329,7 +336,7 @@ static void MX_ADC2_Init(void)
   hadc2.Init.ContinuousConvMode = DISABLE;
   hadc2.Init.DiscontinuousConvMode = DISABLE;
   hadc2.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
-  hadc2.Init.ExternalTrigConv = ADC_EXTERNALTRIGCONV_T8_TRGO;
+  hadc2.Init.ExternalTrigConv = ADC_EXTERNALTRIGCONV_T2_TRGO;
   hadc2.Init.DataAlign = ADC_DATAALIGN_RIGHT;
   hadc2.Init.NbrOfConversion = 4;
   hadc2.Init.DMAContinuousRequests = ENABLE;
@@ -569,36 +576,20 @@ static void MX_TIM2_Init(void)
 
   /* USER CODE BEGIN TIM2_Init 0 */
 
-	GPIO_InitTypeDef GPIO_InitStruct = {0};
 
-    GPIO_InitStruct.Pin = GPIO_PIN_0;           // CH1 on PA0
-  	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  	GPIO_InitStruct.Speed = GPIO_SPEED_LOW;
-  	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);     // Port A
-
-  	GPIO_InitStruct.Pin = GPIO_PIN_10;           // CH3 on PB10
-  	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  	GPIO_InitStruct.Speed = GPIO_SPEED_LOW;
-  	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);     // Port B
-
-  	GPIO_InitStruct.Pin = GPIO_PIN_11;           // CH4 on PB11
-  	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  	GPIO_InitStruct.Speed = GPIO_SPEED_LOW;
-  	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);     // Port B
 
   /* USER CODE END TIM2_Init 0 */
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
   TIM_MasterConfigTypeDef sMasterConfig = {0};
-  TIM_OC_InitTypeDef sConfigOC = {0};
 
   /* USER CODE BEGIN TIM2_Init 1 */
 
   /* USER CODE END TIM2_Init 1 */
   htim2.Instance = TIM2;
-  htim2.Init.Prescaler = 10;
+  htim2.Init.Prescaler = 100-1;
   htim2.Init.CounterMode = TIM_COUNTERMODE_CENTERALIGNED1;
-  htim2.Init.Period = 1200-1;
+  htim2.Init.Period = 4800-1;
   htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
   if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
@@ -610,29 +601,9 @@ static void MX_TIM2_Init(void)
   {
     Error_Handler();
   }
-  if (HAL_TIM_PWM_Init(&htim2) != HAL_OK)
-  {
-    Error_Handler();
-  }
   sMasterConfig.MasterOutputTrigger = TIM_TRGO_UPDATE;
   sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
   if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  sConfigOC.OCMode = TIM_OCMODE_PWM2;
-  sConfigOC.Pulse = 100-1;
-  sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
-  sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
-  if (HAL_TIM_PWM_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_PWM_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_PWM_ConfigChannel(&htim2, &sConfigOC, TIM_CHANNEL_4) != HAL_OK)
   {
     Error_Handler();
   }
@@ -644,7 +615,6 @@ static void MX_TIM2_Init(void)
 
 
   /* USER CODE END TIM2_Init 2 */
-  HAL_TIM_MspPostInit(&htim2);
 
 }
 
@@ -657,6 +627,8 @@ static void MX_TIM4_Init(void)
 {
 
   /* USER CODE BEGIN TIM4_Init 0 */
+
+
 
   /* USER CODE END TIM4_Init 0 */
 
@@ -703,18 +675,37 @@ static void MX_TIM8_Init(void)
 
   /* USER CODE BEGIN TIM8_Init 0 */
 
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    GPIO_InitStruct.Pin = GPIO_PIN_6;           // CH1 on PC6
+  	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  	GPIO_InitStruct.Speed = GPIO_SPEED_LOW;
+  	HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);     // Port C
+
+  	GPIO_InitStruct.Pin = GPIO_PIN_7;           // CH2 on PC7
+  	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  	GPIO_InitStruct.Speed = GPIO_SPEED_LOW;
+  	HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);     // Port C
+
+  	GPIO_InitStruct.Pin = GPIO_PIN_8;           // CH3 on PC8
+  	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+  	GPIO_InitStruct.Speed = GPIO_SPEED_LOW;
+  	HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);     // Port C
+
   /* USER CODE END TIM8_Init 0 */
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
   TIM_MasterConfigTypeDef sMasterConfig = {0};
+  TIM_OC_InitTypeDef sConfigOC = {0};
+  TIM_BreakDeadTimeConfigTypeDef sBreakDeadTimeConfig = {0};
 
   /* USER CODE BEGIN TIM8_Init 1 */
 
   /* USER CODE END TIM8_Init 1 */
   htim8.Instance = TIM8;
-  htim8.Init.Prescaler = 100-1;
-  htim8.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim8.Init.Period = 4800-1;
+  htim8.Init.Prescaler = 10-1;
+  htim8.Init.CounterMode = TIM_COUNTERMODE_CENTERALIGNED1;
+  htim8.Init.Period = 1200-1;
   htim8.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim8.Init.RepetitionCounter = 0;
   htim8.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
@@ -727,16 +718,60 @@ static void MX_TIM8_Init(void)
   {
     Error_Handler();
   }
-  sMasterConfig.MasterOutputTrigger = TIM_TRGO_UPDATE;
-  sMasterConfig.MasterOutputTrigger2 = TIM_TRGO2_RESET;
-  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIM_PWM_Init(&htim8) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterOutputTrigger2 = TIM_TRGO2_OC5REF_RISING_OC6REF_RISING;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_ENABLE;
   if (HAL_TIMEx_MasterConfigSynchronization(&htim8, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sConfigOC.OCMode = TIM_OCMODE_PWM2;
+  sConfigOC.Pulse = 600-1;
+  sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
+  sConfigOC.OCNPolarity = TIM_OCNPOLARITY_HIGH;
+  sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
+  sConfigOC.OCIdleState = TIM_OCIDLESTATE_RESET;
+  sConfigOC.OCNIdleState = TIM_OCNIDLESTATE_RESET;
+  if (HAL_TIM_PWM_ConfigChannel(&htim8, &sConfigOC, TIM_CHANNEL_1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_ConfigChannel(&htim8, &sConfigOC, TIM_CHANNEL_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  if (HAL_TIM_PWM_ConfigChannel(&htim8, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sConfigOC.Pulse = 1200-5;
+  if (HAL_TIM_PWM_ConfigChannel(&htim8, &sConfigOC, TIM_CHANNEL_5) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sBreakDeadTimeConfig.OffStateRunMode = TIM_OSSR_DISABLE;
+  sBreakDeadTimeConfig.OffStateIDLEMode = TIM_OSSI_DISABLE;
+  sBreakDeadTimeConfig.LockLevel = TIM_LOCKLEVEL_OFF;
+  sBreakDeadTimeConfig.DeadTime = 0;
+  sBreakDeadTimeConfig.BreakState = TIM_BREAK_DISABLE;
+  sBreakDeadTimeConfig.BreakPolarity = TIM_BREAKPOLARITY_HIGH;
+  sBreakDeadTimeConfig.BreakFilter = 0;
+  sBreakDeadTimeConfig.Break2State = TIM_BREAK2_DISABLE;
+  sBreakDeadTimeConfig.Break2Polarity = TIM_BREAK2POLARITY_HIGH;
+  sBreakDeadTimeConfig.Break2Filter = 0;
+  sBreakDeadTimeConfig.AutomaticOutput = TIM_AUTOMATICOUTPUT_DISABLE;
+  if (HAL_TIMEx_ConfigBreakDeadTime(&htim8, &sBreakDeadTimeConfig) != HAL_OK)
   {
     Error_Handler();
   }
   /* USER CODE BEGIN TIM8_Init 2 */
 
   /* USER CODE END TIM8_Init 2 */
+  HAL_TIM_MspPostInit(&htim8);
 
 }
 
@@ -806,20 +841,31 @@ static void MX_GPIO_Init(void)
 void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc)
 {
 
-	if(hadc->Instance ==ADC3){
+	if(hadc->Instance ==ADC3){ // ADC3 = hall sensor measurement
 		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET); // Reset of Pin indicates the finish of the conversion of all channels.
 	}
 
-	if (hadc->Instance == ADC1){
-		HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
+	if (hadc->Instance == ADC1){ // ADC1 = current measurement
+		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET);
+		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
+		HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
 		counter_adc_cbk +=1;
-		HAL_ADC_Stop_DMA(&hadc1); // stop
+		//HAL_ADC_Stop_DMA(&hadc1); // stop
+
 	}
 
-	if (hadc->Instance == ADC2){
+	if (hadc->Instance == ADC2){ // ADC2 = temperature measurement
 		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
 	}
 
+}
+
+void HAL_TIM_TriggerCallback 	( 	TIM_HandleTypeDef *  	htim	) 	{
+	HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
+}
+
+void HAL_TIM_OC_DelayElapsedCallback 	( 	TIM_HandleTypeDef *  	htim	) 	{
+	HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
 }
 
 
@@ -837,16 +883,15 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
   /* USER CODE BEGIN Callback 0 */
 
-	  if (htim->Instance == TIM2){
-		  if (TIM2->CNT > 700){
+  if (htim->Instance == TIM2){
 
-			  //HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
-			   counter_tim_cbk +=1;
-			   HAL_ADC_Start_DMA(&hadc1,u16_current_values, 3); // start the adc in dma mode
-			   HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET);
-			   //HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
-		  }
-	   }
+	//HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
+	counter_tim_cbk +=1;
+	//HAL_ADC_Start_DMA(&hadc1,u16_current_values, 3); // start the adc in dma mode
+	//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET);
+	//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
+
+   }
 
   /* USER CODE END Callback 0 */
   if (htim->Instance == TIM1) {
@@ -857,11 +902,13 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 	  //HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
    }
 
-  if (htim->Instance == TIM8) {
- 	  //HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
- 	 //HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
+  /*if (htim->Instance == TIM8) {
+ 	  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
+ 	  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
 	  //HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
-  }
+  }*/
+
+
 
 
   /* USER CODE END Callback 1 */
