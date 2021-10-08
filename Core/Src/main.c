@@ -205,7 +205,7 @@ void SystemClock_Config(void)
   /** Configure the main internal regulator output voltage
   */
   __HAL_RCC_PWR_CLK_ENABLE();
-  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+  __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE1);
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
@@ -214,7 +214,7 @@ void SystemClock_Config(void)
   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSI;
-  RCC_OscInitStruct.PLL.PLLM = 16;
+  RCC_OscInitStruct.PLL.PLLM = 8;
   RCC_OscInitStruct.PLL.PLLN = 192;
   RCC_OscInitStruct.PLL.PLLP = RCC_PLLP_DIV2;
   RCC_OscInitStruct.PLL.PLLQ = 2;
@@ -235,10 +235,10 @@ void SystemClock_Config(void)
                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
-  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
-  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+  RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV4;
+  RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV2;
 
-  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_3) != HAL_OK)
+  if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_6) != HAL_OK)
   {
     Error_Handler();
   }
@@ -703,9 +703,9 @@ static void MX_TIM8_Init(void)
 
   /* USER CODE END TIM8_Init 1 */
   htim8.Instance = TIM8;
-  htim8.Init.Prescaler = 10-1;
+  htim8.Init.Prescaler = 0;
   htim8.Init.CounterMode = TIM_COUNTERMODE_CENTERALIGNED1;
-  htim8.Init.Period = 1200-1;
+  htim8.Init.Period = 2400-1;
   htim8.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
   htim8.Init.RepetitionCounter = 0;
   htim8.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
@@ -730,7 +730,7 @@ static void MX_TIM8_Init(void)
     Error_Handler();
   }
   sConfigOC.OCMode = TIM_OCMODE_PWM2;
-  sConfigOC.Pulse = 600-1;
+  sConfigOC.Pulse = 1200-1;
   sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
   sConfigOC.OCNPolarity = TIM_OCNPOLARITY_HIGH;
   sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
@@ -748,7 +748,7 @@ static void MX_TIM8_Init(void)
   {
     Error_Handler();
   }
-  sConfigOC.Pulse = 1200-5;
+  sConfigOC.Pulse = 2400-5;
   if (HAL_TIM_PWM_ConfigChannel(&htim8, &sConfigOC, TIM_CHANNEL_5) != HAL_OK)
   {
     Error_Handler();
@@ -842,13 +842,13 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc)
 {
 
 	if(hadc->Instance ==ADC3){ // ADC3 = hall sensor measurement
-		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET); // Reset of Pin indicates the finish of the conversion of all channels.
+		HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET); // Reset of Pin indicates the finish of the conversion of all channels.
 	}
 
 	if (hadc->Instance == ADC1){ // ADC1 = current measurement
 		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET);
 		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
-		HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
+		//HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
 		counter_adc_cbk +=1;
 		//HAL_ADC_Stop_DMA(&hadc1); // stop
 
@@ -856,17 +856,11 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc)
 
 	if (hadc->Instance == ADC2){ // ADC2 = temperature measurement
 		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
+		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
 	}
 
 }
 
-void HAL_TIM_TriggerCallback 	( 	TIM_HandleTypeDef *  	htim	) 	{
-	HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
-}
-
-void HAL_TIM_OC_DelayElapsedCallback 	( 	TIM_HandleTypeDef *  	htim	) 	{
-	HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
-}
 
 
 /* USER CODE END 4 */
@@ -889,7 +883,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 	counter_tim_cbk +=1;
 	//HAL_ADC_Start_DMA(&hadc1,u16_current_values, 3); // start the adc in dma mode
 	//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET);
-	//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
+
 
    }
 
@@ -899,14 +893,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   }
   /* USER CODE BEGIN Callback 1 */
   if (htim->Instance == TIM4) {
-	  //HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
+	  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
    }
-
-  /*if (htim->Instance == TIM8) {
- 	  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
- 	  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
-	  //HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
-  }*/
 
 
 
