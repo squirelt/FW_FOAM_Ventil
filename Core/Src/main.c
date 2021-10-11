@@ -106,14 +106,27 @@ uint8_t adc_channel_nr = 0;
 
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
+
+	HAL_UART_Transmit_DMA(&huart3,buffer_rx,5);
+
+	union{
+		float f;
+		uint8_t b[4];
+	}u;
+	u.b[3]=buffer_rx[3];
+	u.b[2]=buffer_rx[2];
+	u.b[1]=buffer_rx[1];
+	u.b[0]=buffer_rx[0];
+	x_abs_soll = u.f;
 	HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_14);
-	HAL_UART_Transmit_DMA(&huart3,buffer_rx,10);
-	HAL_UART_Receive_DMA(&huart3,buffer_rx,10);
+
+
 
 
 }
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart){
-
+	HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_14);
+	HAL_UART_Receive_DMA(&huart3,buffer_rx,5);
 }
 
 static void v_change_ADC_channel(ADC_HandleTypeDef* hadc);
