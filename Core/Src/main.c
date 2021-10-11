@@ -89,14 +89,21 @@ uint32_t ADC_DATA[1000];
 uint32_t i = 0;
 uint16_t u16_adc_value = 0;
 uint16_t u16_hall_values[12];
+uint16_t u16_current_value_act;
 uint16_t u16_current_values[3];
 uint16_t u16_temp_values[6];
 uint16_t j = 0;
 uint16_t value = 0;
 uint16_t counter_tim_cbk = 0;
 uint16_t counter_adc_cbk = 0;
-uint8_t buffer_tx[13]="Hello World\r\n";
-uint8_t buffer_rx[10];
+uint8_t buffer_tx[5]="Hel\r\n";
+uint8_t buffer_rx[5];
+float x_abs_soll = 0;
+uint8_t adc_channel_nr = 0;
+
+
+
+
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
 	HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_14);
@@ -108,6 +115,8 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef *huart){
 
 }
+
+static void v_change_ADC_channel(ADC_HandleTypeDef* hadc);
 
 /* USER CODE END 0 */
 
@@ -164,12 +173,14 @@ int main(void)
 
   HAL_TIM_Base_Start_IT(&htim2);
 
-  // Start ADC in DMA mode for Temp Sensors
-  HAL_ADC_Start_DMA(&hadc1,u16_current_values, 3); // start the adc in dma mode
+  // Start ADC in DMA mode for Current Sensors
+  HAL_ADC_Start_DMA(&hadc1,&u16_current_value_act, 1); // start the adc in dma mode
 
-  HAL_UART_Receive_DMA(&huart3,buffer_rx, 10);
+
+
+
+  HAL_UART_Receive_DMA(&huart3,buffer_rx, 5);
   //HAL_UART_Transmit_DMA(&huart3,buffer_tx,10);
-
 
 
   // Start all PWMs
@@ -209,6 +220,7 @@ int main(void)
 	  HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_0); // user LED toggle
 	  //HAL_UART_Transmit_DMA(&huart3,buffer_tx,13);
 	  HAL_Delay(500);
+
 
 
 
@@ -298,15 +310,15 @@ static void MX_ADC1_Init(void)
   hadc1.Instance = ADC1;
   hadc1.Init.ClockPrescaler = ADC_CLOCK_SYNC_PCLK_DIV4;
   hadc1.Init.Resolution = ADC_RESOLUTION_12B;
-  hadc1.Init.ScanConvMode = ADC_SCAN_ENABLE;
+  hadc1.Init.ScanConvMode = ADC_SCAN_DISABLE;
   hadc1.Init.ContinuousConvMode = DISABLE;
   hadc1.Init.DiscontinuousConvMode = DISABLE;
   hadc1.Init.ExternalTrigConvEdge = ADC_EXTERNALTRIGCONVEDGE_RISING;
   hadc1.Init.ExternalTrigConv = ADC_EXTERNALTRIGCONV_T8_TRGO2;
   hadc1.Init.DataAlign = ADC_DATAALIGN_RIGHT;
-  hadc1.Init.NbrOfConversion = 3;
+  hadc1.Init.NbrOfConversion = 1;
   hadc1.Init.DMAContinuousRequests = ENABLE;
-  hadc1.Init.EOCSelection = ADC_EOC_SEQ_CONV;
+  hadc1.Init.EOCSelection = ADC_EOC_SINGLE_CONV;
   if (HAL_ADC_Init(&hadc1) != HAL_OK)
   {
     Error_Handler();
@@ -316,22 +328,6 @@ static void MX_ADC1_Init(void)
   sConfig.Channel = ADC_CHANNEL_0;
   sConfig.Rank = ADC_REGULAR_RANK_1;
   sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
-  */
-  sConfig.Channel = ADC_CHANNEL_1;
-  sConfig.Rank = ADC_REGULAR_RANK_2;
-  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /** Configure for the selected ADC regular channel its corresponding rank in the sequencer and its sample time.
-  */
-  sConfig.Channel = ADC_CHANNEL_2;
-  sConfig.Rank = ADC_REGULAR_RANK_3;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
   {
     Error_Handler();
@@ -796,7 +792,7 @@ static void MX_TIM8_Init(void)
   {
     Error_Handler();
   }
-  sConfigOC.Pulse = 2400-5;
+  sConfigOC.Pulse = 2400-58;
   if (HAL_TIM_PWM_ConfigChannel(&htim8, &sConfigOC, TIM_CHANNEL_5) != HAL_OK)
   {
     Error_Handler();
@@ -933,15 +929,18 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc)
 {
 
 	if(hadc->Instance ==ADC3){ // ADC3 = hall sensor measurement
-		HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET); // Reset of Pin indicates the finish of the conversion of all channels.
+		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET); // Reset of Pin indicates the finish of the conversion of all channels.
 	}
 
 	if (hadc->Instance == ADC1){ // ADC1 = current measurement
-		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET);
-		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
+
+		HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET);
+	    HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
 		//HAL_GPIO_TogglePin(GPIOE, GPIO_PIN_15);
-		counter_adc_cbk +=1;
+		u16_current_values[adc_channel_nr]=u16_current_value_act;
+		v_change_ADC_channel(&hadc1);
 		//HAL_ADC_Stop_DMA(&hadc1); // stop
+
 
 	}
 
@@ -950,6 +949,29 @@ void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef* hadc)
 		//HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_RESET);
 	}
 
+}
+
+
+static void v_change_ADC_channel(ADC_HandleTypeDef* hadc){
+
+	ADC_ChannelConfTypeDef sConfig = {0};
+	if (adc_channel_nr == 0){
+		sConfig.Channel = ADC_CHANNEL_1;
+		adc_channel_nr = 1;
+	}else if (adc_channel_nr == 1){
+		sConfig.Channel = ADC_CHANNEL_2;
+		adc_channel_nr = 2;
+	}else if (adc_channel_nr ==2){
+		sConfig.Channel = ADC_CHANNEL_0;
+	    adc_channel_nr = 0;
+	}
+
+	  sConfig.Rank = ADC_REGULAR_RANK_1;
+	  sConfig.SamplingTime = ADC_SAMPLETIME_3CYCLES;
+	  if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
+	  {
+	    Error_Handler();
+	  }
 }
 
 
@@ -984,7 +1006,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   }
   /* USER CODE BEGIN Callback 1 */
   if (htim->Instance == TIM4) {
-	  HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
+	  //HAL_GPIO_WritePin(GPIOE, GPIO_PIN_15, GPIO_PIN_SET); // TIM4 TRGO serves to initiate ADC conversion --> Set Pin to evaluate later, how long the complete conversion did take.
    }
 
 
